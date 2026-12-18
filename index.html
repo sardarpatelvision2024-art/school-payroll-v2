@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>School Payroll Management v2.0</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Login Screen -->
+  <div id="loginView" class="login">
+    <h2>School Payroll v2.0</h2>
+    <p class="muted" style="margin:0 0 16px">Sign in to manage staff salaries & attendance.</p>
+    <div class="fields">
+      <div>
+        <label>Username</label>
+        <input type="text" id="loginUser" value="admin" placeholder="admin">
+      </div>
+      <div>
+        <label>Password</label>
+        <input type="password" id="loginPass" value="1234" placeholder="1234">
+      </div>
+      <div style="margin-top:6px">
+        <button id="btnLogin" style="width:100%">Login to Dashboard</button>
+      </div>
+    </div>
+    <p class="muted" style="font-size:11px;margin:14px 0 0">Default: <b>admin</b> / <b>1234</b></p>
+  </div>
+
+  <!-- Main App -->
+  <div id="appView" class="hidden">
+    <header>
+      <div>
+        <h1>
+          <img src="https://via.placeholder.com/66x66?text=Logo" alt="School Logo" class="school-logo" onerror="this.style.display='none'">
+          <span>School Payroll Management v2.0</span>
+        </h1>
+        <small>Sardar Patel Vidhyalay • Piplag / Nadiad</small>
+      </div>
+      <div class="actions no-print">
+        <button class="secondary" id="btnExportBackup">Export JSON</button>
+        <button class="secondary" id="btnImportBackup">Import JSON</button>
+        <input type="file" id="importJsonFile" accept="application/json" class="hidden">
+        <button class="danger" id="btnLogout">Logout</button>
+      </div>
+    </header>
+
+    <div class="layout">
+      <nav class="no-print">
+        <button class="active" data-tab="dashboard">Dashboard</button>
+        <button data-tab="staff">Staff Directory</button>
+        <button data-tab="attendance">Attendance & Leave</button>
+        <button data-tab="payroll">Generate Payroll</button>
+        <button data-tab="slips">Salary Slips (Print)</button>
+      </nav>
+
+      <main>
+        <!-- Dashboard Tab -->
+        <section id="tab-dashboard">
+          <div class="dash-head">
+            <div>
+              <div class="eyebrow">OVERVIEW & ANALYTICS</div>
+              <h2>Payroll Dashboard</h2>
+              <small class="muted">Track monthly gross pay, net payouts, and attendance metrics.</small>
+            </div>
+            <div class="dash-actions no-print">
+              <label for="dashMonth">Month:</label>
+              <input type="month" id="dashMonth">
+            </div>
+          </div>
+
+          <div class="dash-kpis">
+            <div class="dash-kpi">
+              <div class="kpi-top"><span>Active Staff</span><span class="kpi-icon blue">👥</span></div>
+              <strong id="kpiStaff">0</strong>
+              <small><span class="dot green-dot"></span> Enrolled employees</small>
+            </div>
+            <div class="dash-kpi">
+              <div class="kpi-top"><span>Gross Salary</span><span class="kpi-icon purple">₹</span></div>
+              <strong id="kpiGross">₹0</strong>
+              <small>Monthly base total</small>
+            </div>
+            <div class="dash-kpi">
+              <div class="kpi-top"><span>Net Payable</span><span class="kpi-icon teal">✓</span></div>
+              <strong id="kpiNet">₹0</strong>
+              <small>After deductions & advances</small>
+            </div>
+            <div class="dash-kpi">
+              <div class="kpi-top"><span>Total Advances</span><span class="kpi-icon orange">!</span></div>
+              <strong id="kpiAdvance">₹0</strong>
+              <small>Pending deductions this month</small>
+            </div>
+          </div>
+
+          <div class="dash-grid">
+            <div class="dash-panel">
+              <div class="dash-panel-head">
+                <div>
+                  <h3>Payroll Trend</h3>
+                  <small>Gross vs Net comparison (recent months)</small>
+                </div>
+                <span class="mini-tag">INR</span>
+              </div>
+              <div class="payroll-chart" id="payrollChart">
+                <div class="chart-empty">No payroll generated yet.</div>
+              </div>
+              <div class="chart-legend">
+                <span><i class="legend-dot gross-legend"></i>Gross Pay</span>
+                <span><i class="legend-dot net-legend"></i>Net Pay</span>
+              </div>
+            </div>
+
+            <div class="dash-panel">
+              <div class="dash-panel-head">
+                <div>
+                  <h3>Attendance Summary</h3>
+                  <small id="attRingSub">Selected month ratio</small>
+                </div>
+                <span class="mini-tag">MONTHLY</span>
+              </div>
+              <div class="attendance-visual">
+                <div class="attendance-ring" id="attRing">
+                  <div>
+                    <strong id="attPct">0%</strong>
+                    <small>Present</small>
+                  </div>
+                </div>
+                <div class="attendance-key">
+                  <div><i class="legend-dot gross-legend"></i><span>Present</span><b id="keyPresent">0</b></div>
+                  <div><i class="legend-dot absent-legend"></i><span>Absent</span><b id="keyAbsent">0</b></div>
+                  <div><i class="legend-dot sunday-legend"></i><span>Sundays</span><b id="keySunday">0</b></div>
+                </div>
+              </div>
+              <p class="dash-note">Attendance affects salary only if Leave Without Pay (LWP) is recorded.</p>
+            </div>
+          </div>
+
+          <div class="dash-grid" style="margin-top:14px">
+            <div class="dash-panel">
+              <div class="dash-panel-head">
+                <div><h3>Staff Overview</h3><small>Quick summary of employees</small></div>
+                <button class="dash-link" onclick="switchTab('staff')">Manage All</button>
+              </div>
+              <div class="dash-table-wrap">
+                <table class="dash-table">
+                  <thead>
+                    <tr><th>Name</th><th>Designation</th><th>Basic (₹)</th><th>Status</th></tr>
+                  </thead>
+                  <tbody id="dashStaffBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="dash-panel">
+              <div class="dash-panel-head">
+                <div><h3>Quick Actions</h3><small>Monthly checklist</small></div>
+              </div>
+              <div class="todo-list">
+                <div class="todo-item">
+                  <div class="todo-check">1</div>
+                  <div><b>Verify Staff Details</b><small>Update basic pay, PF, or bank info</small></div>
+                </div>
+                <div class="todo-item">
+                  <div class="todo-check">2</div>
+                  <div><b>Enter Attendance & Advances</b><small>Record LWP days and salary advances</small></div>
+                </div>
+                <div class="todo-item">
+                  <div class="todo-check">3</div>
+                  <div><b>Generate & Print Slips</b><small>Export A4 printable salary slips</small></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="dash-footer">
+            <span>School Payroll Management <b>v2.0</b></span>
+            <span>All data is stored locally in your browser.</span>
+          </div>
+        </section>
+
+        <!-- Staff Tab -->
+        <section id="tab-staff" class="hidden">
+          <div class="topline">
+            <h2>Staff Directory</h2>
+            <button id="btnAddStaffToggle">+ Add New Staff</button>
+          </div>
+
+          <div class="panel hidden" id="staffFormPanel">
+            <h3 id="staffFormTitle">Add Employee</h3>
+            <input type="hidden" id="editStaffId">
+            <div class="fields">
+              <div><label>Full Name *</label><input id="sName" placeholder="e.g. Rajeshbhai Patel"></div>
+              <div><label>Designation</label><input id="sRole" placeholder="e.g. Asst. Teacher"></div>
+              <div><label>Department</label><input id="sDept" placeholder="e.g. Science / Admin"></div>
+              <div><label>Basic Salary (₹) *</label><input type="number" id="sBasic" min="0" value="0"></div>
+              <div><label>Allowances / DA+HRA (₹)</label><input type="number" id="sAllow" min="0" value="0"></div>
+              <div><label>PF / Prof. Tax Deduction (₹)</label><input type="number" id="sDeduct" min="0" value="0"></div>
+              <div><label>Bank Account No.</label><input id="sBank" placeholder="Optional"></div>
+              <div>
+                <label>Status</label>
+                <select id="sStatus">
+                  <option value="Active">Active</option>
+                  <option value="Inactive">Inactive</option>
+                </select>
+              </div>
+            </div>
+            <div class="actions" style="margin-top:14px">
+              <button id="btnSaveStaff">Save Staff</button>
+              <button class="secondary" id="btnCancelStaff">Cancel</button>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="tablewrap">
+              <table>
+                <thead>
+                  <tr><th>ID</th><th>Name</th><th>Designation</th><th>Basic (₹)</th><th>Allow. (₹)</th><th>PF/Tax (₹)</th><th>Status</th><th>Actions</th></tr>
+                </thead>
+                <tbody id="staffTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- Attendance Tab -->
+        <section id="tab-attendance" class="hidden">
+          <div class="topline">
+            <h2>Attendance & Advances</h2>
+            <div class="actions">
+              <label style="margin:0">Month:</label>
+              <input type="month" id="attMonth" style="width:160px">
+              <button id="btnSaveAttendance">Save All</button>
+            </div>
+          </div>
+          <div class="advance-note" style="margin-bottom:13px">
+            Enter <b>Absent (LWP)</b> days and any <b>Salary Advance (₹)</b> taken during this month. Daily rate is calculated as <i>Gross ÷ Total Days in Month</i>.
+          </div>
+          <div class="panel">
+            <div class="tablewrap">
+              <table>
+                <thead>
+                  <tr><th>Name</th><th>Designation</th><th>Present Days</th><th>Absent (LWP)</th><th>Advance (₹)</th></tr>
+                </thead>
+                <tbody id="attTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- Payroll Tab -->
+        <section id="tab-payroll" class="hidden">
+          <div class="topline">
+            <h2>Generate Monthly Payroll</h2>
+            <div class="actions">
+              <label style="margin:0">Month:</label>
+              <input type="month" id="payMonth" style="width:160px">
+              <button id="btnRunPayroll">Calculate & Save Payroll</button>
+            </div>
+          </div>
+          <div class="notice" id="payNotice" style="margin-bottom:12px">
+            Click <b>Calculate & Save Payroll</b> to compute net salaries for all active staff and store them for printing slips.
+          </div>
+          <div class="panel">
+            <div class="tablewrap">
+              <table>
+                <thead>
+                  <tr><th>Name</th><th>Gross (₹)</th><th>LWP Deduct (₹)</th><th>PF/Tax (₹)</th><th>Advance (₹)</th><th>Net Pay (₹)</th><th>Action</th></tr>
+                </thead>
+                <tbody id="payrollTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- Salary Slips Tab -->
+        <section id="tab-slips" class="hidden">
+          <div class="topline no-print">
+            <h2>Printable Salary Slips</h2>
+            <div class="actions">
+              <select id="slipMonthSelect" style="width:150px"></select>
+              <select id="slipStaffSelect" style="width:210px"></select>
+              <button onclick="window.print()">Print Slip (A4)</button>
+            </div>
+          </div>
+          <div class="panel" id="slipPreview">
+            <p class="muted">Select a month and employee to preview the salary slip.</p>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
